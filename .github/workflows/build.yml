@@ -9,8 +9,13 @@ jobs:
         run: |
           cat > build.sh <<'SH'
           set -euxo pipefail
-          apt-get update
-          apt-get install -y git ca-certificates cmake ninja-build clang lld llvm libsdl2-dev libgles-dev libegl-dev pkg-config zip python3
+                   S=http://snapshot.debian.org/archive
+          D=20260915T000000Z
+          echo "deb $S/debian/$D bullseye main" > /etc/apt/sources.list
+          echo "deb $S/debian/$D bullseye-updates main" >> /etc/apt/sources.list
+          echo "deb $S/debian-security/$D bullseye-security main" >> /etc/apt/sources.list
+          apt-get -o Acquire::Check-Valid-Until=false -o Acquire::Retries=5 update
+          apt-get -o Acquire::Retries=5 install -y git ca-certificates cmake ninja-build clang lld llvm libsdl2-dev libgles-dev libegl-dev pkg-config zip python3
           cd /work
           git clone https://github.com/Producdevity/lm-linux-arm-port.git port
           cd port
