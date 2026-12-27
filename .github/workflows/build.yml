@@ -13,7 +13,6 @@ jobs:
           D=20260915T000000Z
           echo "deb $S/debian/$D bullseye main" > /etc/apt/sources.list
           echo "deb $S/debian/$D bullseye-updates main" >> /etc/apt/sources.list
-          echo "deb $S/debian-security/$D bullseye-security main" >> /etc/apt/sources.list
           apt-get -o Acquire::Check-Valid-Until=false -o Acquire::Retries=5 update
           apt-get -o Acquire::Retries=5 install -y git ca-certificates cmake ninja-build clang lld llvm libsdl2-dev libgles-dev libegl-dev pkg-config zip python3
           cd /work
@@ -35,7 +34,7 @@ jobs:
           cmake --build build --target luigi
           tools/package-portmaster.sh build /work/dist
           SH
-          docker run --rm -v "$PWD:/work" debian:bullseye bash /work/build.sh
+          docker run --rm -v "$PWD:/work" debian:bullseye-20210816 bash /work/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: luigismansion
