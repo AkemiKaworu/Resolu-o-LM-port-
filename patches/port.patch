@@ -1,0 +1,85 @@
+diff -ru l0/src/game_options.cpp src/lm-linux-arm-port-master/src/game_options.cpp
+--- a/src/game_options.cpp	2026-12-27 22:38:41.546356336 +0000
++++ b/src/game_options.cpp	2026-12-27 22:38:41.577164373 +0000
+@@ -8,6 +8,7 @@
+ #include <spo.hpp>
+ 
+ #include <cstdio>
++#include <fstream>
+ 
+ namespace lm::options {
+ namespace {
+@@ -19,6 +20,19 @@
+ enum FlashlightButton { hold_for_off, press_to_toggle };
+ std::atomic<int> stick_up{aims_down};
+ std::atomic<int> flashlight{hold_for_off};
++enum Resolution { res_full, res_half };
++std::atomic<int> resolution{res_full};
++int saved_resolution = res_full;
++// The launcher runs the game from its folder.
++constexpr const char* resolution_file = "resolution.txt";
++
++void save_resolution() {
++    const int now = resolution;
++    if (now == saved_resolution) return;
++    std::ofstream out(resolution_file);
++    out << (now == res_half ? 50 : 100) << '\n';
++    if (out.flush()) saved_resolution = now;
++}
+ 
+ std::uint8_t mirrored(std::uint8_t axis) { return static_cast<std::uint8_t>(axis ? 256 - axis : 255); }
+ 
+@@ -36,16 +50,30 @@
+ 
+ } // namespace
+ 
++int load_render_divisor() {
++    std::ifstream in(resolution_file);
++    int percent = 100;
++    in >> percent;
++    saved_resolution = percent == 50 ? res_half : res_full;
++    resolution = saved_resolution;
++    return percent == 50 ? 2 : 1;
++}
++
+ void register_page() {
++    static const char* const resolutions[] = {"100%", "50%"};
+     static const char* const directions[] = {"Aims down (GameCube)", "Aims up"};
+     static const char* const flashlight_modes[] = {"Hold for off (GameCube)", "Press for on/off"};
+     spo::page game("game", "Game");
+     game.choice("stick_up", "Right stick up", "Also for both sticks when looking around with the Game Boy Horror", directions, stick_up)
+         .choice("flashlight", "Flashlight button", "Left face button (GameCube B)", flashlight_modes, flashlight);
++    spo::page video("video", "Video");
++    video.choice("resolution", "Resolution", "Restart the game to apply", resolutions, resolution);
++    if (video.result() != SPO_OK) std::printf("Overlay: Video tab incomplete (error %d)\n", int(video.result()));
+     if (game.result() != SPO_OK) std::printf("Overlay: Game tab incomplete (error %d)\n", int(game.result()));
+ }
+ 
+ void adjust(gcrt::PadState& pad) {
++    save_resolution();
+     const bool playing = gcrt::read32(game_memory::scene) == game_memory::scene_playing;
+     if (!playing || flashlight != press_to_toggle) flashlight_off = false;
+     if (!playing) return;
+diff -ru l0/src/game_options.hpp src/lm-linux-arm-port-master/src/game_options.hpp
+--- a/src/game_options.hpp	2026-12-27 22:38:41.546364629 +0000
++++ b/src/game_options.hpp	2026-12-27 22:38:41.577262235 +0000
+@@ -4,6 +4,8 @@
+ 
+ namespace lm::options {
+ 
++// Call before the renderer starts.
++int load_render_divisor();
+ void register_page();
+ void adjust(gcrt::PadState& pad);
+ 
+diff -ru l0/src/main.cpp src/lm-linux-arm-port-master/src/main.cpp
+--- a/src/main.cpp	2026-12-27 22:38:41.546371749 +0000
++++ b/src/main.cpp	2026-12-27 22:38:41.577357954 +0000
+@@ -17,6 +17,7 @@
+         lm::second_screen::overlay_ready();
+     };
+     game.pad = lm::options::adjust;
++    game.render_divisor = lm::options::load_render_divisor();
+ #endif
+     return gcrt::run_frontend(game, argc, argv);
+ }

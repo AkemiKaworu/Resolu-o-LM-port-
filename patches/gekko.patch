@@ -1,0 +1,24 @@
+diff -ru g0/frontend/include/gcrt/frontend.hpp g/gekko-recomp-7f10a1d0621a66bd4bf90c817b86527f0c0a4626/frontend/include/gcrt/frontend.hpp
+--- a/frontend/include/gcrt/frontend.hpp	2026-12-27 22:38:41.542921540 +0000
++++ b/frontend/include/gcrt/frontend.hpp	2026-12-27 22:38:41.575853317 +0000
+@@ -36,6 +36,8 @@
+     bool present_thread = false;
+     // In the game's order. Translated at first launch with the executable instead of when the game links them.
+     std::vector<ModulePlace> modules = {};
++    // 2 renders the EFB at half width and height (needs fast shading). Read once, at startup.
++    int render_divisor = 1;
+ };
+ 
+ // argv: DISC SAVES SHADER_CACHE [options].
+diff -ru g0/frontend/src/frontend.cpp g/gekko-recomp-7f10a1d0621a66bd4bf90c817b86527f0c0a4626/frontend/src/frontend.cpp
+--- a/frontend/src/frontend.cpp	2026-12-27 22:38:41.542939635 +0000
++++ b/frontend/src/frontend.cpp	2026-12-27 22:38:41.576250091 +0000
+@@ -827,6 +827,8 @@
+     limits.efb.height = game.efb_height;
+     if (game.queued_tasks) limits.queued_tasks = game.queued_tasks;
+     limits.direct.shading = std::getenv("GCRT_SHADING_EXACT") ? sg::DirectShading::exact : sg::DirectShading::fast;
++    if (limits.direct.shading == sg::DirectShading::fast) limits.render_divisor = game.render_divisor;
++    log("Render divisor: %d\n", int(limits.render_divisor));
+     // Recompiled code writes guest RAM without telling the renderer.
+     limits.direct.stamp_resident_copies = true;
+     // Token handlers test single pixels (Sunshine: Mario's visibility marker, the sun's depth).

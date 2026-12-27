@@ -1,0 +1,14 @@
+Opção de resolução 100% / 50% (NÃO COMPILADA NEM TESTADA)
+
+1. Crie um repositório PÚBLICO novo no GitHub.
+2. Envie para ele o conteúdo deste zip. A pasta .github pode ficar oculta no seu computador;
+   se ela não subir, use "Add file > Create new file", digite .github/workflows/build.yml
+   e cole o conteúdo do arquivo.
+3. Aba Actions > build > Run workflow.
+4. Se der certo, baixe o artefato "luigismansion" (ele contém luigismansion.zip).
+   Se der erro, copie as últimas linhas do log e mande no chat.
+5. No R36S, faça backup da pasta ports/luigismansion. Depois substitua só o arquivo
+   luigismansion/luigi.aarch64 pelo novo.
+6. No jogo: menu (FN no AmberELEC) > Video > Resolution > 50%. Feche e abra o jogo.
+
+Para voltar: restaure o luigi.aarch64 antigo.
