@@ -1,0 +1,37 @@
+name: build
+on: [workflow_dispatch, push]
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build in Debian bullseye
+        run: |
+          cat > build.sh <<'SH'
+          set -euxo pipefail
+          apt-get update
+          apt-get install -y git ca-certificates cmake ninja-build clang lld llvm libsdl2-dev libgles-dev libegl-dev pkg-config zip python3
+          cd /work
+          git clone https://github.com/Producdevity/lm-linux-arm-port.git port
+          cd port
+          git checkout 2bc751ce7004a8e9b5184c510201f8ea34bbf711
+          git submodule update --init --recursive
+          git -C third_party/gc-recomp checkout 7f10a1d0621a66bd4bf90c817b86527f0c0a4626
+          git -C third_party/gc-recomp submodule update --init --recursive
+          git -C third_party/gc-recomp apply /work/patches/gekko.patch
+          git apply /work/patches/port.patch
+          flags="-mcpu=cortex-a53 -mfix-cortex-a53-835769"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_ASM_COMPILER=clang \
+            -DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld -Wl,--fix-cortex-a53-843419" \
+            -DSTARLET_GLES_INCLUDE_DIR=/usr/include \
+            -DSTARLET_GLES_LIBRARY=/usr/lib/aarch64-linux-gnu/libGLESv2.so
+          cmake --build build --target luigi
+          tools/package-portmaster.sh build /work/dist
+          SH
+          docker run --rm -v "$PWD:/work" debian:bullseye bash /work/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: luigismansion
+          path: dist/luigismansion.zip
